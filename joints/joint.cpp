@@ -22,7 +22,7 @@ void JointChain::BReach() {
         Vector2 direction_norm = Vector2Normalize(direction);
         direction = direction_norm * joints[i].length;
         joints[i+1].pos = Vector2Add(joints[i].pos, direction);
-        //joints[i+1].direction = direction_norm;
+        joints[i+1].direction = direction_norm;
 
     }
 };
