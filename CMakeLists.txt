@@ -12,5 +12,8 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(raylib)
 
 
-add_executable(TentacleDemo main.cpp)
+add_executable(${PROJECT_NAME} main.cpp
+                joints/joint.cpp
+                joints/joint.h)
+
 target_link_libraries(TentacleDemo raylib)
