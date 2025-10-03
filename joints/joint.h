@@ -14,6 +14,7 @@ struct Joint {
     float max_angle{PI};
     float min_angle{-PI};
     Vector2 pos{0,0};
+    Vector2 direction{0,-1};
 };
 
 

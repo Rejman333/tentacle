@@ -12,8 +12,11 @@ int main() {
     JointChain joint_chain;
     joint_chain.start_pos = {screen_width / 2.f, screen_height * 0.9f};
     joint_chain.end_pos =  {screen_width / 2.f, screen_height * 0.1f};
+
+
     for (int i = 0; i < 5; ++i) {
-        joint_chain.joints.push_back({0,100,20, PI/1.5, -PI/1.5});
+        float l = 140 - 20*i;
+        joint_chain.joints.push_back({0,l,20, PI/1.5, -PI/1.5});
     }
 
     while (!WindowShouldClose()) {
