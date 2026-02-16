@@ -13,7 +13,7 @@ FetchContent_MakeAvailable(raylib)
 
 
 add_executable(${PROJECT_NAME} main.cpp
-                joints/joint3D.cpp
-                joints/joint3D.h)
+                joints/jointQuat.cpp
+                joints/jointQuat.h)
 
 target_link_libraries(TentacleDemo raylib)
