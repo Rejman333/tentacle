@@ -1,81 +1,200 @@
 #include "joints/joint3D.h"
-#include <vector>
 #include <cmath>
+#include <cstdio>
+
+#include "raymath.h"
+
+constexpr int WORLD_W = 2560;
+constexpr int WORLD_H = 1440;
+
+constexpr int UI_W = 1920;
+constexpr int UI_H = 1080;
+
+constexpr int WINDOW_W = 1920;
+constexpr int WINDOW_H = 1080;
+
+constexpr float UI_SCALE_BOOST = 1.20f;
+
+inline float Minf(float a, float b) { return (a < b) ? a : b; }
+
+void draw_word() {
+    DrawGrid(20, 2.0f);
+    float thickness = 0.015f;
+    float length = 20.0f;
+    DrawCylinderEx(
+        {-length, 0, 0}, {length, 0, 0},
+        thickness, thickness,
+        12, RED
+    );
+
+    DrawCylinderEx(
+        {0, -length, 0}, {0, length, 0},
+        thickness, thickness,
+        12, GREEN
+    );
+
+    DrawCylinderEx(
+        {0, 0, -length}, {0, 0, length},
+        thickness, thickness,
+        12, BLUE
+    );
+}
 
 
+void UpdateTentacleSnake(Model &model, ModelAnimation &poseAnim) {
+    for (int i = 0; i < poseAnim.boneCount; i++)
+        poseAnim.framePoses[0][i] = model.bindPose[i];
 
-constexpr int screen_width = 1200;
-constexpr int screen_height = 850;
-constexpr float mouse_sensitivity = 0.7;
+    const int startBone = 10;
+
+
+    float ax = DEG2RAD * 10;
+    float az = DEG2RAD * 10;
+
+    Transform tr = poseAnim.framePoses[0][startBone];
+
+    Quaternion qx = QuaternionFromAxisAngle((Vector3){1, 0, 0}, ax);
+    Quaternion qz = QuaternionFromAxisAngle((Vector3){0, 0, 1}, az);
+    //
+    // Quaternion delta = QuaternionMultiply(qz, qx);
+    //delta = QuaternionNormalize(delta);
+
+
+    tr.rotation = QuaternionMultiply(qx, tr.rotation);
+    tr.rotation = QuaternionNormalize(tr.rotation);
+    poseAnim.framePoses[0][startBone] = tr;
+
+
+    UpdateModelAnimation(model, poseAnim, 0);
+}
+
 
 int main() {
+    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    InitWindow(WINDOW_W, WINDOW_H, "Tentacles Demo");
+    SetTargetFPS(60);
+    DisableCursor();
 
-    Camera3D camera = { 0 };
-    camera.position = (Vector3){ 10.0f, 10.0f, 10.0f }; // Camera position
-    camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };      // Camera looking at point
-    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };          // Camera up vector (rotation towards target)
-    camera.fovy = 45.0f;                                // Camera field-of-view Y
-    camera.projection = CAMERA_PERSPECTIVE;             // Camera projection type
+    Camera3D camera = {0};
+    camera.position = {10.0f, 10.0f, 10.0f};
+    camera.target = {0.0f, 0.0f, 0.0f};
+    camera.up = {0.0f, 1.0f, 0.0f};
+    camera.fovy = 45.0f;
+    camera.projection = CAMERA_PERSPECTIVE;
+
+    RenderTexture2D worldRT = LoadRenderTexture(WORLD_W, WORLD_H);
+    RenderTexture2D uiRT = LoadRenderTexture(UI_W, UI_H);
+
+    SetTextureFilter(worldRT.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(uiRT.texture, TEXTURE_FILTER_BILINEAR);
 
 
-    JointChain joint_chain;
-    joint_chain.start_pos = {0, 0, 0};
-    joint_chain.end_pos =  {10, 10, 0};
+    const float sw = (float) GetScreenWidth();
+    const float sh = (float) GetScreenHeight();
 
+    const float worldScale = Minf(sw / (float) WORLD_W, sh / (float) WORLD_H);
+    const float worldDestW = (float) WORLD_W * worldScale;
+    const float worldDestH = (float) WORLD_H * worldScale;
+    const float worldOffX = (sw - worldDestW) * 0.5f;
+    const float worldOffY = (sh - worldDestH) * 0.5f;
 
-    for (int i = 0; i < 4; ++i) {
-        float l = 20 - 4*i;
-        joint_chain.joints.push_back({0,l,20, PI/1.5, -PI/1.5});
+    const float uiScaleToWorld = (worldDestW / (float) UI_W) * UI_SCALE_BOOST;
+
+    const float uiDestW = (float) UI_W * uiScaleToWorld;
+    const float uiDestH = (float) UI_H * uiScaleToWorld;
+
+    const float uiOffX = worldOffX;
+    const float uiOffY = worldOffY;
+
+    Model model = LoadModel("../arm/source/robotic_tentacle.glb");
+    printf("boneCount = %d\n", model.boneCount);
+    for (int i = 0; i < model.boneCount; i++) {
+        printf("[%d] name=%s parent=%d\n", i, model.bones[i].name, model.bones[i].parent);
     }
 
+    // Tworzymy własną "animację" 1-klatkową jako bufor pozy
+    ModelAnimation poseAnim = {0};
+    poseAnim.boneCount = model.boneCount;
+    poseAnim.frameCount = 1;
+    poseAnim.bones = model.bones; // wystarczy wskazać na te same BoneInfo
 
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
-    InitWindow(screen_width, screen_height, "Tentacles Demo");
+    poseAnim.framePoses = (Transform **) MemAlloc(sizeof(Transform *) * poseAnim.frameCount);
+    poseAnim.framePoses[0] = (Transform *) MemAlloc(sizeof(Transform) * poseAnim.boneCount);
 
-    DisableCursor();
-    SetTargetFPS(60);
+    // Start: bind pose
+    for (int i = 0; i < poseAnim.boneCount; i++)
+        poseAnim.framePoses[0][i] = model.bindPose[i];
 
 
+    Joint joint;
 
     while (!WindowShouldClose()) {
+        if (IsKeyPressed(KEY_F11)) ToggleFullscreen();
+        if (IsKeyPressed(KEY_Z)) camera.target = {0.0f, 0.0f, 0.0f};
+
+        float dt = GetFrameTime();
+        UpdateTentacleSnake(model, poseAnim);
+
+
+        UpdateModelAnimation(model, poseAnim, 0);
+
+
         UpdateCamera(&camera, CAMERA_FREE);
 
-        float t = GetTime();    // raylibowy zegar
-
-        joint_chain.end_pos = {
-            sinf(t) * 10.0f,      // rusza się lewo-prawo
-            10.0f + cosf(t*1.5f), // góra-dół
-            cosf(t) * 2.0f       // przód-tył
-        };
-
-        joint_chain.update();
-
-        if (IsKeyPressed(KEY_Z)) camera.target = (Vector3){ 0.0f, 0.0f, 0.0f };
-        BeginDrawing();
-
-        ClearBackground(RAYWHITE);
-
+        // ====== RENDER ŚWIATA ======
+        BeginTextureMode(worldRT);
+        ClearBackground(BLACK);
         BeginMode3D(camera);
-
-        DrawGrid(100, 1.0f);
-        joint_chain.draw();
+        draw_word();
+        //joint.draw();
+        DrawModel(model, {0, 0, 0}, 5.0f, WHITE);
 
         EndMode3D();
+        EndTextureMode();
 
-        DrawRectangle( 10, 10, 320, 93, Fade(SKYBLUE, 0.5f));
-        DrawRectangleLines( 10, 10, 320, 93, BLUE);
+        BeginTextureMode(uiRT);
+        ClearBackground((Color){0, 0, 0, 0}); // przezroczyste
 
-        DrawText("Free camera default controls:", 20, 20, 10, BLACK);
-        DrawText("- Mouse Wheel to Zoom in-out", 40, 40, 10, DARKGRAY);
-        DrawText("- Mouse Wheel Pressed to Pan", 40, 60, 10, DARKGRAY);
-        DrawText("- Z to zoom to (0, 0, 0)", 40, 80, 10, DARKGRAY);
+        const int uiFontSmall = 20;
+        const int uiFontTitle = 22;
+        const int uiFontBig = 72;
 
-        DrawFPS(screen_width - 100, 10);
+        DrawRectangle(10, 10, 520, 130, Fade(SKYBLUE, 0.55f));
+        DrawRectangleLines(10, 10, 520, 130, BLUE);
 
+        DrawText("Free camera default controls:", 20, 20, uiFontTitle, WHITE);
+        DrawText("- Mouse Wheel to Zoom in-out", 30, 50, uiFontSmall, RAYWHITE);
+        DrawText("- Mouse Wheel Pressed to Pan", 30, 75, uiFontSmall, RAYWHITE);
+        DrawText("- Z to zoom to (0, 0, 0)", 30, 100, uiFontSmall, RAYWHITE);
+
+        DrawFPS(UI_W - 400, 10);
+        EndTextureMode();
+
+        // ====== SKŁADANIE ======
+        BeginDrawing();
+        ClearBackground(BLACK);
+
+        DrawTexturePro(
+            worldRT.texture,
+            {0, 0, (float) WORLD_W, -(float) WORLD_H},
+            {worldOffX, worldOffY, worldDestW, worldDestH},
+            {0, 0}, 0.0f, WHITE
+        );
+
+        DrawTexturePro(
+            uiRT.texture,
+            {0, 0, (float) UI_W, -(float) UI_H},
+            {uiOffX, uiOffY, uiDestW, uiDestH},
+            {0, 0}, 0.0f, WHITE
+        );
         EndDrawing();
-        //----------------------------------------------------------------------------------
     }
+
+    UnloadRenderTexture(uiRT);
+    UnloadRenderTexture(worldRT);
+
+    MemFree(poseAnim.framePoses[0]);
+    MemFree(poseAnim.framePoses);
     CloseWindow();
     return 0;
 }
-

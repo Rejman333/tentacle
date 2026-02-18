@@ -2,20 +2,18 @@
 #include <vector>
 #include "raylib.h"
 
-#define JOINT_RADIUS 1.2
-#define JOINT_COLOR BLACK
+struct Joint
+{
+    Vector3 p {0,0,0};
+    float len = 0.0f;
+    float radius = 1.0f;
 
-struct Joint {
-    float angle;
-    float length;
-    float width;
+    float coneMax = DEG2RAD * 30.0f;
+    Vector3 coneAxisWorld {0, 1, 0};
+    bool pinned = false;
 
-    float max_angle{PI};
-    float min_angle{-PI};
-    Vector3 pos{0,0, 0};
-    Vector3 direction{0,-1, 0};
+    void draw() const;
 };
-
 
 struct JointChain {
     Vector3 start_pos;
