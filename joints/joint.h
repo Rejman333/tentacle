@@ -12,9 +12,10 @@ struct Joint {
     float width;
 
     float max_angle{PI};
-    float min_angle{-PI};
     Vector2 pos{0,0};
     Vector2 direction{0,-1};
+    Vector2 max_angle_poz_right {0,0};
+    Vector2 max_angle_poz_left {0,0};
 };
 
 
