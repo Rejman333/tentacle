@@ -27,6 +27,6 @@ struct JointChain {
 
     void draw();
 
-    void FReach();
+    void FReach(Vector3 end_pos);
     void BReach();
 };
