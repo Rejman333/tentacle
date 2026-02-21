@@ -41,18 +41,21 @@ Vector2 my_vector_calculator(Vector2 vec1, Vector2 vec2, float max_angle) {
 int main() {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screen_width, screen_height, "Tentacles Demo");
-    SetTargetFPS(60);
+    SetTargetFPS(100);
 
     Joints joints;
     Vector2 starting_point_for_joints = {(float)screen_width / 2.f, (float)screen_height * 0.8f};
-    const float lengths[] = {100.f, 100.f, 100.f, 100.f };
+    const float lengths[] = {100.f, 90.f, 80.f, 70.f, 60.f, 50.f, 40.f, 20.f, 20.f};
     const int starting_joint_count = sizeof(lengths) / sizeof(lengths[0]);
     JointsInitialize(&joints, starting_joint_count, lengths,starting_point_for_joints);
 
+    Vector2 target = {};
     while (!WindowShouldClose()) {
-        const Vector2 target = GetMousePosition();
-        JointsFABRIK(&joints, target);
+        if (!IsKeyDown(KEY_SPACE)) {
+            target = GetMousePosition();
+        }
 
+        JointsFABRIK(&joints, target);
 
         BeginDrawing();
         ClearBackground(RAYWHITE);

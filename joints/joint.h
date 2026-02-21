@@ -11,6 +11,7 @@ static const float MIN_ANGLE_RAD = -60.0f * DEG2RAD;
 
 typedef struct {
     Vector2 *joints_positions;
+    Vector2 *joints_velocity;
     float *joints_min_angles;
     float *joints_max_angles;
     float *joints_lengths;

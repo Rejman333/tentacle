@@ -17,8 +17,9 @@ void JointsInitialize(Joints *j, const int joints_count, const float *lengths,co
     j->joints_start_position = start_point;
 
     j->joints_positions = malloc(sizeof(Vector2) * joints_count);
-    j->joints_min_angles = malloc(sizeof(Vector2) * joints_count);
-    j->joints_max_angles = malloc(sizeof(Vector2) * joints_count);
+    j->joints_velocity = calloc(joints_count, sizeof(Vector2));
+    j->joints_min_angles = malloc(sizeof(float) * joints_count);
+    j->joints_max_angles = malloc(sizeof(float) * joints_count);
     j->joints_lengths = malloc(sizeof(float) * joints_count);
 
     j->joints_positions[0] = j->joints_start_position;
@@ -63,15 +64,21 @@ void JointsDraw(const Joints *j) {
         DrawLineEx(j->joints_positions[i], Vector2Add(min_target, j->joints_positions[i]), 3,DARKGREEN);
         DrawLineEx(j->joints_positions[i], Vector2Add(max_target, j->joints_positions[i]), 3,DARKGREEN);
     }
+
+    for (int i = 0; i < j->joint_count; ++i) {
+        DrawLineEx(j->joints_positions[i], Vector2Add(j->joints_positions[i], j->joints_velocity[i]), 3,ORANGE);
+    }
 }
 
 void JointsDelete(Joints *j) {
     free(j->joints_positions);
+    free(j->joints_velocity);
     free(j->joints_lengths);
     free(j->joints_min_angles);
     free(j->joints_max_angles);
 
     j->joints_positions = NULL;
+    j->joints_velocity = NULL;
     j->joints_min_angles = NULL;
     j->joints_max_angles = NULL;
     j->joints_lengths = NULL;
@@ -86,8 +93,9 @@ void JointsFReach(Joints *j, const Vector2 target) {
     joints_position[joint_count - 1] = target;
 
     for (int i = joint_count - 2; i >= 0; --i) {
-        const Vector2 arm_to_tail_vector_normalized =
+        Vector2 arm_to_tail_vector_normalized =
                 Vector2Normalize(Vector2Subtract(joints_position[i], joints_position[i + 1]));
+
 
         joints_position[i] = Vector2Add(joints_position[i + 1],
                                         Vector2Scale(arm_to_tail_vector_normalized, joints_lengths[i]));
@@ -101,20 +109,20 @@ void JointsBReach(Joints *j) {
 
     joints_position[0] = j->joints_start_position;
 
-    Vector2 v2 = {0.f, -1.f};
+    Vector2 historical_direction = {0.f, -1.f};
 
     for (int i = 1; i < joint_count; ++i) {
          Vector2 tail_to_arm_vector_normalized =
                 Vector2Normalize(Vector2Subtract(joints_position[i], joints_position[i - 1]));
 
-        if (i != 1) v2 = Vector2Normalize(Vector2Subtract(joints_position[i - 1], joints_position[i - 2]));
-        float angle = Vector2Angle(v2, tail_to_arm_vector_normalized);
+        if (i != 1) historical_direction = Vector2Normalize(Vector2Subtract(joints_position[i - 1], joints_position[i - 2]));
+        float angle = Vector2Angle(historical_direction, tail_to_arm_vector_normalized);
 
         if (angle > j->joints_max_angles[i]) {
-            tail_to_arm_vector_normalized = Vector2Rotate(v2, j->joints_max_angles[i]);
+            tail_to_arm_vector_normalized = Vector2Rotate(historical_direction, j->joints_max_angles[i]);
         }
         if (angle < j->joints_min_angles[i]) {
-            tail_to_arm_vector_normalized = Vector2Rotate(v2, j->joints_min_angles[i]);
+            tail_to_arm_vector_normalized = Vector2Rotate(historical_direction, j->joints_min_angles[i]);
         }
 
 
