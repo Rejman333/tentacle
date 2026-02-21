@@ -17,7 +17,7 @@ void JointsInitialize(Joints *j, const int joints_count, const float *lengths,co
     j->joints_start_position = start_point;
 
     j->joints_positions = malloc(sizeof(Vector2) * joints_count);
-    j->joints_velocity = calloc(joints_count, sizeof(Vector2));
+    j->joints_goal = calloc(joints_count, sizeof(Vector2));
     j->joints_min_angles = malloc(sizeof(float) * joints_count);
     j->joints_max_angles = malloc(sizeof(float) * joints_count);
     j->joints_lengths = malloc(sizeof(float) * joints_count);
@@ -53,32 +53,32 @@ void JointsDraw(const Joints *j) {
         DrawCircleV(j->joints_positions[i], JOINT_RADIUS * 0.6, RAYWHITE);
     }
 
+    // for (int i = 0; i < j->joint_count; ++i) {
+    //
+    //     Vector2 joint_orientation = {0, -j->joints_lengths[0]};
+    //     if (i != 0) joint_orientation =  Vector2Subtract(j->joints_positions[i], j->joints_positions[i-1]);
+    //
+    //     const Vector2 min_target = Vector2Rotate(joint_orientation, j->joints_min_angles[i]);
+    //     const Vector2 max_target = Vector2Rotate(joint_orientation, j->joints_max_angles[i]);
+    //
+    //     DrawLineEx(j->joints_positions[i], Vector2Add(min_target, j->joints_positions[i]), 3,DARKGREEN);
+    //     DrawLineEx(j->joints_positions[i], Vector2Add(max_target, j->joints_positions[i]), 3,DARKGREEN);
+    // }
+
     for (int i = 0; i < j->joint_count; ++i) {
-
-        Vector2 joint_orientation = {0, -j->joints_lengths[0]};
-        if (i != 0) joint_orientation =  Vector2Subtract(j->joints_positions[i], j->joints_positions[i-1]);
-
-        const Vector2 min_target = Vector2Rotate(joint_orientation, j->joints_min_angles[i]);
-        const Vector2 max_target = Vector2Rotate(joint_orientation, j->joints_max_angles[i]);
-
-        DrawLineEx(j->joints_positions[i], Vector2Add(min_target, j->joints_positions[i]), 3,DARKGREEN);
-        DrawLineEx(j->joints_positions[i], Vector2Add(max_target, j->joints_positions[i]), 3,DARKGREEN);
-    }
-
-    for (int i = 0; i < j->joint_count; ++i) {
-        DrawLineEx(j->joints_positions[i], Vector2Add(j->joints_positions[i], j->joints_velocity[i]), 3,ORANGE);
+        DrawCircleLinesV(j->joints_goal[i], 20,ORANGE);
     }
 }
 
 void JointsDelete(Joints *j) {
     free(j->joints_positions);
-    free(j->joints_velocity);
+    free(j->joints_goal);
     free(j->joints_lengths);
     free(j->joints_min_angles);
     free(j->joints_max_angles);
 
     j->joints_positions = NULL;
-    j->joints_velocity = NULL;
+    j->joints_goal = NULL;
     j->joints_min_angles = NULL;
     j->joints_max_angles = NULL;
     j->joints_lengths = NULL;
@@ -90,6 +90,7 @@ void JointsFReach(Joints *j, const Vector2 target) {
     Vector2 *joints_position = j->joints_positions;
     const float *joints_lengths = j->joints_lengths;
 
+    //joints_position[joint_count - 1] = target;
     joints_position[joint_count - 1] = target;
 
     for (int i = joint_count - 2; i >= 0; --i) {
@@ -131,9 +132,36 @@ void JointsBReach(Joints *j) {
     }
 };
 
+void JointsMakeVelocity(Joints *j) {
+    Vector2 A;
+    Vector2 B;
+    float speed = 500.0f;  // px/s
+    float dt = GetFrameTime();
+
+    for (int i = 0; i < j->joint_count; ++i) {
+        A = j->joints_positions[i];
+        B = j->joints_goal[i];
+
+        Vector2 delta = Vector2Subtract(B, A);
+        float dist = Vector2Length(delta);
+
+        if (dist > 0.001f)
+        {
+            Vector2 dir = Vector2Scale(delta, 1.0f / dist);
+            float step = speed * dt;
+
+            if (step > dist)
+                step = dist;
+
+            j->joints_positions[i] = Vector2Add(j->joints_positions[i], Vector2Scale(dir, step));
+        }
+    }
+}
+
 void JointsFABRIK(Joints *j, const Vector2 target) {
     JointsFReach(j, target);
     JointsBReach(j);
+    JointsMakeVelocity(j);
 }
 
 //

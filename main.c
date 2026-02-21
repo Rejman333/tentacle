@@ -45,7 +45,7 @@ int main() {
 
     Joints joints;
     Vector2 starting_point_for_joints = {(float)screen_width / 2.f, (float)screen_height * 0.8f};
-    const float lengths[] = {100.f, 90.f, 80.f, 70.f, 60.f, 50.f, 40.f, 20.f, 20.f};
+    const float lengths[] = {100.f, 100.f, 50.f, 50.f, 50.f, 30.f};
     const int starting_joint_count = sizeof(lengths) / sizeof(lengths[0]);
     JointsInitialize(&joints, starting_joint_count, lengths,starting_point_for_joints);
 
