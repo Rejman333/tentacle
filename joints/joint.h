@@ -1,33 +1,27 @@
 #pragma once
-#include <vector>
-
 #include "raylib.h"
 
 #define JOINT_RADIUS 20
+#define JOINT_WIDTH 20
 #define JOINT_COLOR BLACK
 
-struct Joint {
-    float angle;
-    float length;
-    float width;
-
-    float max_angle{PI};
-    Vector2 pos{0,0};
-    Vector2 direction{0,-1};
-    Vector2 max_angle_poz_right {0,0};
-    Vector2 max_angle_poz_left {0,0};
-};
+static const float MAX_ANGLE_RAD = 60.0f * DEG2RAD;
+static const float MIN_ANGLE_RAD = -60.0f * DEG2RAD;
 
 
-struct JointChain {
-    Vector2 start_pos;
-    Vector2 end_pos;
-    std::vector<Joint> joints;
+typedef struct {
+    Vector2 *joints_positions;
+    float *joints_min_angles;
+    float *joints_max_angles;
+    float *joints_lengths;
+    int joint_count;
+    Vector2 joints_start_position;
+} Joints;
 
-    void update();
+void JointsInitialize(Joints *j, int joints_count, const float *lengths, Vector2 start_point);
 
-    void draw();
+void JointsDelete(Joints *j);
 
-    void FReach();
-    void BReach();
-};
+void JointsDraw(const Joints *j);
+
+void JointsFABRIK(Joints *j, const Vector2 target);

@@ -1,10 +1,11 @@
-#include <cstdio>
+#include <stdio.h>
 
 #include "joints/joint.h"
 #include "raymath.h"
+#include "helpers/draw_helpers.h"
 
-constexpr int screen_width = 1200;
-constexpr int screen_height = 850;
+int screen_width = 1200;
+int screen_height = 850;
 
 Vector2 my_vector_calculator(Vector2 vec1, Vector2 vec2, float max_angle) {
     Vector2 v1_norm = Vector2Normalize(vec1);
@@ -42,30 +43,33 @@ int main() {
     InitWindow(screen_width, screen_height, "Tentacles Demo");
     SetTargetFPS(60);
 
-    JointChain joint_chain;
-    joint_chain.start_pos = {screen_width / 2.f, screen_height * 0.9f};
-    joint_chain.end_pos = {screen_width / 2.f, screen_height * 0.1f};
-
-
-    for (int i = 0; i < 5; ++i) {
-        float l = 140 - 20 * i;
-        joint_chain.joints.push_back({0, l, 20, PI / 1.5, -PI / 1.5});
-    }
+    Joints joints;
+    Vector2 starting_point_for_joints = {(float)screen_width / 2.f, (float)screen_height * 0.8f};
+    const float lengths[] = {100.f, 100.f, 100.f, 100.f };
+    const int starting_joint_count = sizeof(lengths) / sizeof(lengths[0]);
+    JointsInitialize(&joints, starting_joint_count, lengths,starting_point_for_joints);
 
     while (!WindowShouldClose()) {
-        joint_chain.end_pos = GetMousePosition();
+        const Vector2 target = GetMousePosition();
+        JointsFABRIK(&joints, target);
 
-        joint_chain.update();
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
 
-        joint_chain.draw();
+        JointsDraw(&joints);
+        TargetDraw(target);
+
         DrawFPS(10, 10);
         EndDrawing();
     }
+
+    JointsDelete(&joints);
     CloseWindow();
-
-
     return 0;
+
+
+    // printf("Angle: %f\n", Vector2Angle({0, 1},{1,0}));
+    // printf("Angle: %f\n", Vector2Angle({0, 1},{-1,0}));
+    // return 0;
 }
