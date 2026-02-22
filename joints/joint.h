@@ -17,6 +17,7 @@ typedef struct {
     float *joints_lengths;
     int joint_count;
     Vector2 joints_start_position;
+    float width;
 } Joints;
 
 void JointsInitialize(Joints *j, int joints_count, const float *lengths, Vector2 start_point);

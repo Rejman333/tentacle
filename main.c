@@ -44,10 +44,16 @@ int main() {
     SetTargetFPS(100);
 
     Joints joints;
-    Vector2 starting_point_for_joints = {(float)screen_width / 2.f, (float)screen_height * 0.8f};
-    const float lengths[] = {100.f, 100.f, 50.f, 50.f, 50.f, 30.f};
+    Vector2 starting_point_for_joints = {(float) screen_width / 2.f, (float) screen_height * 0.8f};
+    float lengths[5];
     const int starting_joint_count = sizeof(lengths) / sizeof(lengths[0]);
-    JointsInitialize(&joints, starting_joint_count, lengths,starting_point_for_joints);
+    float max_length = 100.f;
+    float step = max_length / (float) starting_joint_count;
+    for (int i = 0; i < starting_joint_count; i++) {
+        lengths[i] = (max_length - (float) i * step);
+    }
+
+    JointsInitialize(&joints, starting_joint_count, lengths, starting_point_for_joints);
 
     Vector2 target = {};
     while (!WindowShouldClose()) {
